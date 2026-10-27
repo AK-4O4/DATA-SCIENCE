@@ -1,0 +1,4 @@
+1. With Both direction, the customer table shows only Ali Khan (the Laptop buyer) instead of all four customers, because the filter now flows Products -> Sales -> Customers.
+2. Hina (C04) has no orders.
+3. Monitor was never sold.
+4. Computers Sales shows 900 on the Accessories row because CALCULATE replaces the row's Category filter with Category = "Computers".
