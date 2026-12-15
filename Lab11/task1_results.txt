@@ -1,0 +1,86 @@
+LAB 11 - TASK 1: Logistic Regression Subscription Predictor
+===========================================================
+
+1. LLM PROMPT (no customer records shared, only column descriptions)
+--------------------------------------------------------------------
+I have a pandas DataFrame named df with columns age, balance (in euros), and y (yes/no).
+Give simple pandas code to count missing values in these columns and count zero balances.
+Should I remove zero balances? Explain your cleaning advice in two sentences.
+
+2. LLM SUGGESTION (LLM used: Claude)
+------------------------------------
+Code:
+    print(df[["age", "balance", "y"]].isna().sum())
+    print("Zero balances:", (df["balance"] == 0).sum())
+Advice: Do not remove zero balances automatically. A zero balance is a valid value
+(an empty account), so only drop rows that are missing a required value.
+
+3. TERMINAL OUTPUT: python task1_deployment.py --train
+-------------------------------------------------------
+Dataset rows: 4521
+Missing values:
+ age        0
+balance    0
+y          0
+dtype: int64
+Zero balances: 357
+Missing balance (check): 0
+Zero balances (check): 357
+Rows after cleaning: 4521
+Training: 3616 Testing: 905
+Test accuracy: 0.885
+Model saved: logistic_model.joblib
+
+4. VERIFICATION OF THE LLM CHECK
+--------------------------------
+Check                          LLM code     Independent check   Match
+Missing balance                0            0  (len(df) - count)  Yes
+Zero balances                  357          357 (len(df[...]))     Yes
+Missing age / y                0 / 0        -                      -
+Both pairs agree, so the LLM's code is correct for this dataset.
+
+Cleaning decision: ACCEPT the LLM's advice. Zero is a real possible balance (357 clients,
+about 7.9% of rows), and nothing shows it is an error, so zeros are kept. dropna() removes
+only rows missing age, balance or y; there are none, so all 4521 rows remain.
+
+5. SAVED MODEL
+--------------
+Saved model file: logistic_model.joblib (a fitted Pipeline: StandardScaler + LogisticRegression)
+
+6. STREAMLIT APP TESTS (python -m streamlit run task1_deployment.py, http://localhost:8501)
+------------------------------------------------------------------------------------------
+Inputs: Age, Balance (EUR). Output: predicted class and probability of "Yes".
+Test 1 (prediction1.png): Age 35, Balance 1000
+    Prediction: No
+    Probability of subscription (Yes): 10.62%
+Test 2 (prediction2.png): Age 50, Balance 0
+    Prediction: No
+    Probability of subscription (Yes): 12.32%
+Both cases give "No" because the base subscription rate is only 11.5% and age and balance
+alone are weak predictors; the probabilities still differ.
+
+7. SAVED MODEL LOADS AGAIN
+--------------------------
+The app was stopped and started again without running --train. The app loaded
+logistic_model.joblib and gave the same results (10.62% and 12.32%). The model file's
+modification time was unchanged (2026-12-15 14:41:28), so no retraining happened.
+A separate joblib.load() returned a Pipeline with P(Yes) = 0.106 for age 35, balance 1000.
+
+8. REFLECTION QUESTIONS
+-----------------------
+1. Why do we save the fitted pipeline instead of only the logistic regression classifier?
+   The pipeline also stores the fitted StandardScaler, so new inputs are scaled with the same
+   training mean and standard deviation automatically. A classifier saved alone would receive
+   unscaled values and give wrong predictions.
+
+2. What does the subscription probability in the Streamlit app represent?
+   It is the model's estimated probability (predict_proba, class 1) that a customer with the
+   entered age and balance subscribes to a term deposit. It is an estimate from the model,
+   not a guarantee, and the class "Yes" is predicted only when it exceeds 50%.
+
+3. How did you verify the LLM's suggestion, and why should zero balances not be removed
+   automatically?
+   I ran the LLM's counts and compared them with independent checks (len(df) - count() and
+   len(df[df.balance == 0])); both pairs matched (0 and 357). A zero balance is a valid value
+   for an empty account, so removing it would throw away real clients and bias the data
+   unless there is evidence the zeros are errors.
