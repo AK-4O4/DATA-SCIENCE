@@ -1,7 +1,5 @@
 # Lab 12 - Hourly Bicycle Demand Planner
 
-Muhammad Abdullah (235133), CS-402L Data Science Lab
-
 ## User and decision
 The user is a bicycle rental operator. Every hour they need to decide whether to arrange extra bicycles.
 
