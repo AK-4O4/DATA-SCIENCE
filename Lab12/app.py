@@ -1,9 +1,15 @@
 """Lab 12 - Streamlit website for hourly bicycle demand."""
 import math
+from pathlib import Path
+import sys
 
 import joblib
 import pandas as pd
 import streamlit as st
+
+APP_DIR = Path(__file__).resolve().parent
+MODEL_PATH = APP_DIR / "model" / "models.joblib"
+DATA_PATH = APP_DIR / "hour.csv"
 
 DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 MONTHS = [
@@ -18,10 +24,18 @@ WEATHER = {
 }
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Preparing saved models...")
 def load_models():
-    """Load the saved regression and classification pipelines."""
-    return joblib.load("model/models.joblib")
+    """Load saved pipelines, generating model/models.joblib once if missing on a fresh host."""
+    if not MODEL_PATH.exists():
+        if not DATA_PATH.exists():
+            raise FileNotFoundError(MODEL_PATH)
+        if str(APP_DIR) not in sys.path:
+            sys.path.insert(0, str(APP_DIR))
+        import train_model
+
+        train_model.main()
+    return joblib.load(MODEL_PATH)
 
 
 def read_number(text, field, low, high, whole, errors):

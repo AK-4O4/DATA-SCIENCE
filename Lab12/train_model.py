@@ -16,14 +16,16 @@ from sklearn.tree import DecisionTreeClassifier
 
 CUTOFF = 100  # bicycles available in one hour (scenario from the lab sheet)
 SEED = 42
+APP_DIR = Path(__file__).resolve().parent
 CATEGORY_COLUMNS = ["hr", "weekday", "mnth", "weathersit"]
 NUMBER_COLUMNS = ["temp_c", "humidity"]
 FLAG_COLUMNS = ["holiday", "workingday"]
 FEATURES = CATEGORY_COLUMNS + NUMBER_COLUMNS + FLAG_COLUMNS
 
 
-def load_data(path="hour.csv"):
-    data = pd.read_csv(path)
+def load_data(path=None):
+    data_path = Path(path) if path is not None else APP_DIR / "hour.csv"
+    data = pd.read_csv(data_path)
     data.info()
     print("Missing values:\n", data.isna().sum())
     print("Duplicated rows:", data.duplicated().sum())
@@ -120,7 +122,9 @@ def main():
     print("Confusion matrix [[TN, FP], [FN, TP]]:\n", confusion_matrix(label_test, alert_test))
     print("Negative test estimates:", int((estimate_test < 0).sum()))
 
-    Path("model").mkdir(exist_ok=True)
+    model_dir = APP_DIR / "model"
+    model_dir.mkdir(exist_ok=True)
+    model_path = model_dir / "models.joblib"
     joblib.dump({
         "regression": regression,
         "classifier": fitted[best],
@@ -133,8 +137,8 @@ def main():
                          1: "Alert - demand may reach capacity"},
         "temp_range": (round(float(train["temp_c"].min()), 2),
                        round(float(train["temp_c"].max()), 2)),
-    }, "model/models.joblib")
-    print("Saved model/models.joblib")
+    }, model_path)
+    print(f"Saved {model_path}")
 
 
 if __name__ == "__main__":
